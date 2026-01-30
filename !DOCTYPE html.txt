@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心理カウンセラーのお仕事クイズ</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        #quiz-container, #result-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 700px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        #question-meta {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        #question-text {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background-color: #fff;
+            border: 2px solid #3498db;
+            color: #3498db;
+            padding: 15px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        /* 正解・不正解時のスタイル */
+        .option-btn.correct {
+            background-color: #2ecc71 !important;
+            border-color: #2ecc71 !important;
+            color: white !important;
+        }
+
+        .option-btn.incorrect {
+            background-color: #e74c3c !important;
+            border-color: #e74c3c !important;
+            color: white !important;
+        }
+
+        #hint-section {
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        #hint-btn {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        
+        #hint-text {
+            display: none;
+            background-color: #fcf8e3;
+            padding: 10px;
+            border-left: 4px solid #f39c12;
+            margin-top: 10px;
+            font-size: 0.95em;
+        }
+
+        #feedback-area {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #ecf0f1;
+            border-radius: 10px;
+            text-align: left;
+            display: none; /* 初期状態は非表示 */
+        }
+
+        #rationale-text {
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        #next-btn, #restart-btn {
+            background-color: #34495e;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+
+        #next-btn:hover, #restart-btn:hover {
+            background-color: #2c3e50;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 結果画面用 */
+        #score-display {
+            font-size: 3em;
+            font-weight: bold;
+            color: #3498db;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <h1>心理カウンセラーのお仕事クイズ</h1>
+    <div id="question-meta">問題 <span id="current-question-num">1</span> / 10</div>
+    <div id="question-text"></div>
+    
+    <div class="options-grid" id="options-container">
+        </div>
+
+    <div id="hint-section">
+        <button id="hint-btn" onclick="toggleHint()">💡 ヒントを見る</button>
+        <div id="hint-text"></div>
+    </div>
+
+    <div id="feedback-area">
+        <h3 id="feedback-title"></h3>
+        <p id="rationale-text"></p>
+        <button id="next-btn" onclick="nextQuestion()">次の問題へ</button>
+    </div>
+</div>
+
+<div id="result-container" class="hidden">
+    <h1>お疲れ様でした！</h1>
+    <p>あなたの成績は...</p>
+    <div id="score-display"><span id="final-score">0</span> / 10 問正解</div>
+    <button id="restart-btn" onclick="restartQuiz()">もう一度挑戦する</button>
+</div>
+
+<script>
+    // 提供されたJSONデータを直接埋め込みます
+    const quizData = [
+  {
+    "questionNumber": 1,
+    "question": "心理カウンセラーのeye（あい）さんが保有している資格の組み合わせとして、正しいものはどれですか？",
+    "answerOptions": [
+      {
+        "text": "臨床心理士・公認心理師・精神保健福祉士",
+        "rationale": "本文の自己紹介にて、これら3つの資格（臨床心理士、公認心理師、精神保健福祉士）を持っていると述べられています。",
+        "isCorrect": true
+      },
+      {
+        "text": "産業カウンセラー・臨床心理士・保育士",
+        "rationale": "産業カウンセラーや保育士の資格については言及されていません。",
+        "isCorrect": false
+      },
+      {
+        "text": "精神科医・臨床心理士・社会福祉士",
+        "rationale": "医師免許や社会福祉士については言及されていません。",
+        "isCorrect": false
+      },
+      {
+        "text": "公認心理師・キャリアコンサルタント・看護師",
+        "rationale": "キャリアコンサルタントや看護師の資格については言及されていません。",
+        "isCorrect": false
+      }
+    ],
+    "hint": "第1章の自己紹介部分で、3つの資格が挙げられています。"
+  },
+  {
+    "questionNumber": 2,
+    "question": "eyeさんが心理カウンセラーを目指すきっかけとなった、予備校時代の出来事は何ですか？",
+    "answerOptions": [
+      {
+        "text": "友人から「聞き上手だね」「カウンセリングやった方がいい」と言われたこと",
+        "rationale": "予備校時代、友人の話を聞いていた際に「聞き上手」だと褒められたことが最初のきっかけだと述べられています。",
+        "isCorrect": true
+      },
+      {
+        "text": "自分がカウンセリングを受けて救われた経験があったこと",
+        "rationale": "そのようなエピソードは本文中には記載されていません。",
+        "isCorrect": false
+      },
+      {
+        "text": "テレビドラマで心理カウンセラーを見て憧れたこと",
+        "rationale": "テレビドラマの影響については触れられていません。",
+        "isCorrect": false
+      },
+      {
+        "text": "英語教師の倍率が高く、仕方なく選んだこと",
+        "rationale": "英語教師の倍率が高かったため進路変更をしたのは事実ですが、カウンセラー自体を目指す「最初のきっかけ（原点）」は友人からの言葉です。",
+        "isCorrect": false
+      }
+    ],
+    "hint": "勉強の合間に友人と話していた際のエピソードを思い出してください。"
+  },
+  {
+    "questionNumber": 3,
+    "question": "カウンセリングを行う際、eyeさんが最も大切にしている「人間に対する信念」は何ですか？",
+    "answerOptions": [
+      {
+        "text": "根本的に人間は、絶対に強みを持っている",
+        "rationale": "どれだけネガティブな状態でも、その人には必ず「強み」や「良いところ」があると信じて接することが大切だと述べられています。",
+        "isCorrect": true
+      },
+      {
+        "text": "人間は過去のトラウマに支配されている生き物である",
+        "rationale": "過去の影響はありますが、eyeさんは「強み」に焦点を当てることを重視しています。",
+        "isCorrect": false
+      },
+      {
+        "text": "人間は一人では何もできない弱い存在である",
+        "rationale": "相談者の力を引き出し、自力で元気になってもらうことを目指しているため、この選択肢は不適切です。",
+        "isCorrect": false
+      },
+      {
+        "text": "全ての悩みは環境を変えることで解決できる",
+        "rationale": "環境要因だけでなく、本人の考え方や「今」の捉え方に焦点を当てています。",
+        "isCorrect": false
+      }
+    ],
+    "hint": "どんなに落ち込んでいる人に対しても、カウンセラーがまず信じるべきことです。"
+  },
+  {
+    "questionNumber": 4,
+    "question": "eyeさんによると、多くの人の「不安」は主にどこから来るものですか？",
+    "answerOptions": [
+      {
+        "text": "「過去」の後悔か、「未来」の心配",
+        "rationale": "不安を感じている人は「今」を生きておらず、過去の後悔か未来の不安に押しつぶされていると解説されています。",
+        "isCorrect": true
+      },
+      {
+        "text": "人間関係のトラブル",
+        "rationale": "人間関係も要因の一つですが、根本的な不安の出処として「時間軸（過去・未来）」の話をしています。",
+        "isCorrect": false
+      },
+      {
+        "text": "金銭的な不足",
+        "rationale": "金銭問題については具体的に言及されていません。",
+        "isCorrect": false
+      },
+      {
+        "text": "健康上の問題",
+        "rationale": "健康問題については言及されていません。",
+        "isCorrect": false
+      }
+    ],
+    "hint": "「今を生きていない」という話の中で出てきた2つの時間軸です。"
+  },
+  {
+    "questionNumber": 5,
+    "question": "「目的のないカウンセリングをしない」ために、eyeさんがセッションの最初に必ず行うことは何ですか？",
+    "answerOptions": [
+      {
+        "text": "「今日何を話し合いたいか」「どうなりたいか」というゴールを決める",
+        "rationale": "ただ話を聞くだけで終わらないよう、最初に話す目的やゴール（今像）を共有することを重視しています。",
+        "isCorrect": true
+      },
+      {
+        "text": "詳細な心理テストを行って性格を分析する",
+        "rationale
